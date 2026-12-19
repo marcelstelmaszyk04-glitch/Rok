@@ -96,16 +96,24 @@ window.claude={use:n=>Promise.resolve(n==='db'?db:n==='user'?user:n==='assets'?a
 })();
 </script>
 
-<meta name="claude:search" content="Rok to prosta aplikacja do celów na bieżący rok z powitaniem po imieniu. Na środku ekranu startowego duża godzina z małą datą, dookoła wyspy z celami rocznymi, kwartalnymi, dziennymi i dniami do końca roku. Są też kalendarz do planowania zadań, dziennik z pytaniami, dyktowaniem głosem i zdjęciami, nawyki na wybrane dni oraz pasek pięciu zakładek do ustawienia, które przesuwa się palcem. Czarno-biały wygląd z trybem nocnym i dziennym, czcionka Lexend, spadające kropki w tle.">
+<meta name="claude:search" content="Rok to prosta aplikacja do celów na bieżący rok z powitaniem po imieniu. Na środku ekranu startowego duża godzina z małą datą, dookoła wyspy z celami rocznymi, kwartalnymi, dziennymi i dniami do końca roku. Są też kalendarz do planowania zadań, dziennik z pytaniami i zdjęciami, nawyki na wybrane dni, statystyki roku, miesiąca i dnia oraz pasek pięciu zakładek do ustawienia, które przesuwa się palcem. Czarno-biały wygląd z trybem nocnym i dziennym, czcionka Lexend, spadające kropki w tle.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;700;800&display=swap" rel="stylesheet">
 <style>
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
+*{scrollbar-width:thin;scrollbar-color:var(--sb) transparent}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--sb);border-radius:10px;border:3px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-thumb:hover{background:var(--sbh);background-clip:padding-box;border:3px solid transparent}
+::-webkit-scrollbar-corner{background:transparent}
+.fixh,.fixh body{height:var(--appH)}
+.fixh .shell,.fixh #over,.fixh #wiz,.fixh #sky,.fixh #intro{bottom:auto;height:var(--appH)}
 html,body{height:100%;overflow:hidden}
-body{margin:0;font:16px/1.45 Lexend,system-ui,sans-serif;--bg:#000;--ink:#fff;--mute:#8a8a8a;--line:#2a2a2a;--card:rgba(18,18,18,.8);background:var(--bg);color:var(--ink);transition:background .25s,color .25s}
-body.day{--bg:#fff;--ink:#000;--mute:#6b6b6b;--line:#e2e2e2;--card:rgba(246,246,246,.82)}
+body{margin:0;font:16px/1.45 Lexend,system-ui,sans-serif;color-scheme:dark;--sb:#3a3a3a;--sbh:#6a6a6a;--bg:#000;--ink:#fff;--mute:#8a8a8a;--line:#2a2a2a;--card:rgba(18,18,18,.8);background:var(--bg);color:var(--ink);transition:background .25s,color .25s}
+body.day{color-scheme:light;--sb:#cfcfcf;--sbh:#9a9a9a;--bg:#fff;--ink:#000;--mute:#6b6b6b;--line:#e2e2e2;--card:rgba(246,246,246,.82)}
 button,input,textarea,select{font:inherit;color:inherit}
 button{cursor:pointer;background:none;border:0;padding:0}
 :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
@@ -443,6 +451,20 @@ nav svg{width:22px;height:22px}
 #hello h3{font-size:36px;line-height:1.05;font-weight:800;margin:0 0 8px;letter-spacing:-.02em}
 #hello p{color:var(--mute);margin:0 0 22px;font-weight:300}
 #hello input{width:100%;height:56px;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:0 16px;font-size:18px}
+#wiz{position:fixed;inset:0;z-index:11;background:var(--bg);overflow-y:auto;padding:calc(env(safe-area-inset-top) + 28px) 22px calc(env(safe-area-inset-bottom) + 28px);animation:fade .3s both}
+.wz{max-width:480px;margin:0 auto}
+.wzp{display:flex;gap:6px;margin-bottom:26px}
+.wzp i{flex:1;height:4px;border-radius:2px;background:var(--line)}
+.wzp i.on{background:var(--ink)}
+#wiz h3{font-size:32px;line-height:1.08;font-weight:800;letter-spacing:-.02em;margin:0 0 8px}
+#wiz p{color:var(--mute);margin:0 0 20px;font-weight:300}
+.wzrow{display:flex;gap:8px}
+.wzrow input,#wzPar{flex:1;width:100%;height:54px;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:0 16px;font-size:17px}
+#wzPar{margin-top:8px;font-size:15px;height:46px}
+.wzadd{flex:none;width:54px;height:54px;border-radius:14px;background:var(--ink);color:var(--bg);font-size:28px;line-height:1}
+#wzL{margin:14px 0 6px}
+#wzL .item .x{position:static;background:none;color:var(--mute);width:36px;height:36px;font-size:22px;flex:none}
+#wzNext:disabled{opacity:.35}
 #toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 84px);transform:translateX(-50%);z-index:20;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;max-width:90vw;text-align:center}
 </style>
 <div id="over"><header class="top"><button id="overBack">‹ Inne</button></header><div id="overBody"></div></div>
@@ -465,6 +487,14 @@ nav svg{width:22px;height:22px}
   <div class="row"><button type="submit" class="pri">Zaczynamy</button></div>
 </form></div>
 <div class="sheet-bg" id="sumBg" hidden><div class="sheet" id="sumBody"></div></div>
+<div id="wiz" hidden><div class="wz">
+  <div class="wzp" id="wzP"></div>
+  <h3 id="wzT"></h3><p id="wzS"></p>
+  <form id="wzF" autocomplete="off"><div class="wzrow"><input id="wzIn" maxlength="140"><button type="submit" class="wzadd" aria-label="Dodaj">+</button></div>
+  <select id="wzPar" hidden></select></form>
+  <div class="list" id="wzL"></div>
+  <button class="add" id="wzNext" disabled></button>
+</div></div>
 <div id="toast" hidden></div>
 
 <style>
@@ -595,6 +625,15 @@ const yearGoals=()=>goalsY(vY);
 const qGoals=q=>goalsQ(vY,q);
 const dueHab=k=>{const w=parseD(k).getDay();return S.habits.filter(h=>k>=(h.c||'2026-12-19')&&(!h.days||!h.days.length||h.days.includes(w)))};
 const statCnt=k=>dayCnt(k);
+function dayList(k){
+  const d=Dget(k),hs=dueHab(k),o=d.o||[],tm=new Map(d.t.map(x=>[x.id,x])),hm=new Map(hs.map(h=>['h:'+h.id,h])),out=[],seen=new Set();
+  const addH=h=>{const id='h:'+h.id;if(!seen.has(id)){seen.add(id);out.push({id,h,done:!!(d.h||{})[h.id]})}};
+  const addT=x=>{if(!seen.has(x.id)){seen.add(x.id);out.push({id:x.id,t:x,done:!!x.done})}};
+  if(!o.length)hs.forEach(addH);
+  for(const id of o){if(hm.has(id))addH(hm.get(id));else if(tm.has(id))addT(tm.get(id))}
+  hs.forEach(addH);d.t.forEach(addT);
+  return out;
+}
 const tmTxt=x=>{const t=x.tm;if(!t||!t.a||t.type==='none')return'';return t.type==='range'&&t.b?t.a+'–'+t.b:t.a};
 const MON=['Styczeń','Luty','Marzec','Kwiecień','Maj','Czerwiec','Lipiec','Sierpień','Wrzesień','Październik','Listopad','Grudzień'];
 function firstKey(){let f=today();for(const k in S.days)if(k<f&&(S.days[k].t||[]).length)f=k;for(const h of S.habits){const c=h.c||'2026-12-19';if(c<f)f=c}return f}
@@ -633,8 +672,8 @@ function renderHome(){
   $('hi').textContent=S.name?`Witaj, ${S.name}!`:'Witaj!';
   $('iYear').innerHTML=isl('Cele roczne',...cnt(goalsY(Y)));
   $('iQ').innerHTML=isl('Cele kwartalne · Q'+curQ(),...cnt(goalsQ(Y,curQ())));
-  const nx=Dget(today()).t.find(x=>!x.done),[dd,dt]=dayCnt(today());
-  $('iDay').innerHTML=`<span class="lab">Cele na dziś</span>${nx?`<span class="nx">${nx.imp?'<b class="ex">!</b>':''}${esc(nx.t)}${tmTxt(nx)?` <small>· ${tmTxt(nx)}</small>`:''}</span>`:dt&&dd===dt?'<span class="nx">Wszystko zrobione</span>':''}<span class="val"><span class="n">${dd}/${dt}</span>${ring(dt?dd/dt:0)}</span>`;
+  const nxi=dayList(today()).find(x=>!x.done),nx=nxi?(nxi.t||{t:nxi.h.t,hab:1}):null,[dd,dt]=dayCnt(today());
+  $('iDay').innerHTML=`<span class="lab">Cele na dziś</span>${nx?`<span class="nx">${nx.imp?'<b class="ex">!</b>':''}${esc(nx.t)}${nx.hab?' <small>· nawyk</small>':tmTxt(nx)?` <small>· ${tmTxt(nx)}</small>`:''}</span>`:dt&&dd===dt?'<span class="nx">Wszystko zrobione</span>':''}<span class="val"><span class="n">${dd}/${dt}</span>${ring(dt?dd/dt:0)}</span>`;
   const n=now(),sy=n.getMonth()===11&&n.getDate()===31?Y:n.getMonth()===0&&n.getDate()<=14?Y-1:null;
   $('sumTile').hidden=sy===null;if(sy!==null){$('sumTile').textContent='Podsumuj '+sy+' ›';$('sumTile').dataset.sum=sy}
   tick();
@@ -673,9 +712,10 @@ function renderDay(){
   $('dTitle').textContent=dSel===today()?'Na dziś':parseD(dSel).toLocaleDateString('pl-PL',{weekday:'long',day:'numeric',month:'long'});
   const d=Dget(dSel),h=dueHab(dSel);
   $('dProg').textContent=progTxt(...dayCnt(dSel));
-  $('dHabWrap').hidden=!h.length;
+  $('dHabWrap').hidden=true;
   $('dHab').innerHTML=h.map(x=>`<div class="item hab${d.h[x.id]?' done':''}"><button class="chk" data-hchk="${esc(x.id)}" aria-label="Wykonane">${ic.chk}</button><div class="body"><div class="t">${esc(x.t)}</div><span class="tag">nawyk</span></div></div>`).join('');
-  $('dList').innerHTML=listHTML(d.t,'d','Brak zadań na ten dzień.');
+  const L=dayList(dSel);
+  $('dList').innerHTML=L.length?L.map(x=>x.t?itemHTML(x.t,'d'):`<div class="item hab${x.done?' done':''}" data-id="${esc(x.id)}"><button class="chk" data-hchk="${esc(x.h.id)}" aria-label="Wykonane">${ic.chk}</button><div class="body"><div class="t">${esc(x.h.t)}</div><div class="meta"><span class="tag">nawyk</span></div></div><button class="drag" aria-label="Przeciągnij, żeby zmienić kolejność">${ic.grip}</button><button class="more" data-ed="h:${esc(x.h.id)}" aria-label="Edytuj nawyk">${ic.dots}</button></div>`).join(''):'<div class="empty">Brak zadań na ten dzień.</div>';
 }
 function renderCal(){
   const y=calM.getFullYear(),m=calM.getMonth(),first=(new Date(y,m,1).getDay()+6)%7,len=new Date(y,m+1,0).getDate(),t=today();
@@ -873,7 +913,7 @@ addEventListener('pointermove',e=>{
 });
 const endDrag=()=>{
   if(!drag)return;const{from,to,items}=drag;drag=null;items.forEach(el=>{el.style.transform='';el.classList.remove('dragging')});
-  if(from!==to){const a=D(dSel).t,[m]=a.splice(from,1);a.splice(to,0,m);mark(dSel);render()}
+  if(from!==to){const ids=dayList(dSel).map(x=>x.id),[m]=ids.splice(from,1);ids.splice(to,0,m);D(dSel).o=ids;mark(dSel);render()}
 };
 addEventListener('pointerup',endDrag);addEventListener('pointercancel',endDrag);
 
@@ -1044,11 +1084,57 @@ if(window.rokAuth){$('logoutBtn').hidden=false;$('logoutBtn').onclick=()=>window
 function ready(){
   if(started)return;started=true;
   if(!S.name)setTimeout(()=>{$('hello').hidden=false;setTimeout(()=>$('helloName').focus(),100)},still?0:1500);
+  else setTimeout(wizCheck,still?0:2000);
 }
 $('helloForm').addEventListener('submit',e=>{
   e.preventDefault();const n=$('helloName').value.trim();if(!n)return;
-  S.name=n;mark('state');$('hello').hidden=true;renderHome();renderMore();
+  S.name=n;mark('state');$('hello').hidden=true;renderHome();renderMore();wizCheck();
 });
+
+/* ---------- obowiązkowe cele: rok, kwartał, dziś ---------- */
+let wz=null;
+function wizCheck(){
+  if(wz||!S.name)return;
+  const st=[];
+  if(!goalsY(Y).length)st.push('y');
+  if(!goalsQ(Y,curQ()).length)st.push('q');
+  if(!st.length)return;
+  if(!Dget(today()).t.length)st.push('d');
+  wz={st,i:0};$('wiz').hidden=false;wizDraw();
+}
+function wizItems(k){return k==='y'?goalsY(Y):k==='q'?goalsQ(Y,curQ()):Dget(today()).t}
+function wizDraw(){
+  const k=wz.st[wz.i],last=wz.i===wz.st.length-1,items=wizItems(k),qn=curQ();
+  $('wzP').innerHTML=wz.st.map((_,i)=>`<i class="${i<=wz.i?'on':''}"></i>`).join('');
+  const T={y:[`Twoje cele na ${Y}`,`Co chcesz osiągnąć do 31 grudnia ${Y}? Dodaj przynajmniej jeden cel roczny.`,'np. Przebiec półmaraton'],
+    q:[`Cele na Q${qn} ${Y}`,`Mniejsze kroki na ten kwartał, które przybliżą Cię do celów rocznych. Dodaj przynajmniej jeden.`,'np. Biegać 3 razy w tygodniu'],
+    d:['Cele na dziś','Co zrobisz dzisiaj? Dodaj przynajmniej jedno zadanie — godzinę ustawisz później w zakładce Dzień.','np. Trening 45 minut']}[k];
+  $('wzT').textContent=T[0];$('wzS').textContent=T[1];$('wzIn').placeholder=T[2];$('wzIn').value='';
+  $('wzPar').hidden=k!=='q';
+  if(k==='q')$('wzPar').innerHTML='<option value="">Prowadzi do celu rocznego (opcjonalnie)</option>'+goalsY(Y).map(g=>`<option value="${esc(g.id)}">→ ${esc(g.t)}</option>`).join('');
+  $('wzL').innerHTML=items.map(x=>`<div class="item"><div class="body"><div class="t">${esc(x.t)}</div>${x.p&&S.y.find(g=>g.id===x.p)?`<div class="meta"><span class="tag">→ ${esc(S.y.find(g=>g.id===x.p).t)}</span></div>`:''}</div><button class="x" data-wzrm="${esc(x.id)}" aria-label="Usuń">×</button></div>`).join('');
+  $('wzNext').disabled=!items.length;
+  $('wzNext').textContent=items.length?(last?'Gotowe — zaczynamy':'Dalej'):'Dodaj przynajmniej jeden';
+  setTimeout(()=>$('wzIn').focus(),80);
+}
+$('wzF').addEventListener('submit',e=>{
+  e.preventDefault();const t=$('wzIn').value.trim();if(!t||!wz)return;const k=wz.st[wz.i];
+  if(k==='y'){S.y.push({id:uid(),yr:Y,t,note:'',done:false});mark('state')}
+  else if(k==='q'){S.q.push({id:uid(),yr:Y,q:curQ(),t,note:'',done:false,p:$('wzPar').value});mark('state')}
+  else{D(today()).t.push({id:uid(),t,note:'',done:false,tm:{type:'none'}});mark(today())}
+  wizDraw();render();
+});
+$('wzL').addEventListener('click',e=>{
+  const b=e.target.closest('[data-wzrm]');if(!b||!wz)return;e.stopPropagation();const k=wz.st[wz.i],id=b.dataset.wzrm;
+  if(k==='d'){const a=D(today()).t,i=a.findIndex(x=>x.id===id);if(i>-1)a.splice(i,1);mark(today())}
+  else{const a=k==='y'?S.y:S.q,i=a.findIndex(x=>x.id===id);if(i>-1)a.splice(i,1);if(k==='y')S.q.forEach(q=>{if(q.p===id)q.p=''});mark('state')}
+  wizDraw();render();
+});
+$('wzNext').onclick=()=>{
+  if(!wz||!wizItems(wz.st[wz.i]).length)return;
+  if(wz.i<wz.st.length-1){wz.i++;wizDraw()}else{wz=null;$('wiz').hidden=true;render();toast('Powodzenia w '+Y+'!')}
+};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&started&&S.name&&!wz)setTimeout(wizCheck,300)});
 
 function toast(t){const el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,2500)}
 
@@ -1091,7 +1177,7 @@ function toast(t){const el=$('toast');el.textContent=t;el.hidden=false;clearTime
 /* ---------- kropki w tle ---------- */
 const sky=$('sky'),cx=sky.getContext('2d');
 let W=0,H=0,dots=[],last=0;
-function size(){const r=devicePixelRatio||1;W=innerWidth;H=innerHeight;sky.width=W*r;sky.height=H*r;cx.setTransform(r,0,0,r,0,0)}
+function size(){const r=devicePixelRatio||1;W=innerWidth;H=parseInt(getComputedStyle(document.documentElement).getPropertyValue('--appH'))||innerHeight;sky.width=W*r;sky.height=H*r;cx.setTransform(r,0,0,r,0,0)}
 const mk=y=>({x:Math.random()*W,y:y??-10,r:.6+Math.random()*1.8,v:6+Math.random()*22,a:.12+Math.random()*.5,ph:Math.random()*6.28,sw:4+Math.random()*10});
 size();addEventListener('resize',size);
 for(let i=0;i<Math.round(W*H/9000);i++)dots.push(mk(Math.random()*H));
@@ -1108,6 +1194,16 @@ function frame(t){
   if(!still)requestAnimationFrame(frame);
 }
 
+/* iPhone: pełna wysokość ekranu w apce z ekranu głównego */
+function fixH(){
+  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const st=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+  const pr=document.createElement('div');pr.style.cssText='position:fixed;top:0;left:0;width:1px;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none';document.body.appendChild(pr);const top=pr.offsetHeight;pr.remove();
+  let h=0;
+  if(ios&&st&&top>0){const por=innerHeight>=innerWidth,sh=por?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height);if(innerHeight<sh-2)h=sh}
+  const r=document.documentElement;r.classList.toggle('fixh',!!h);if(h)r.style.setProperty('--appH',h+'px');else r.style.removeProperty('--appH');try{size()}catch(e){}
+}
+fixH();addEventListener('resize',fixH);addEventListener('orientationchange',()=>setTimeout(fixH,300));setTimeout(fixH,600);
 applyMode();build();render();setSync();
 (function intro(){
   const sh=document.querySelector('.shell'),box=$('intro');
