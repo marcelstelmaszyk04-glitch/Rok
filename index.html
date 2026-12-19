@@ -11,6 +11,91 @@
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Rok</title>
+<style>
+#auth{position:fixed;inset:0;z-index:13;background:var(--bg,#000);color:var(--ink,#fff);display:flex;align-items:center;justify-content:center;padding:24px;font-family:Lexend,system-ui,sans-serif}
+#auth[hidden]{display:none!important}
+#auth form{width:100%;max-width:400px}
+#auth h3{font-size:34px;line-height:1.05;font-weight:800;margin:0 0 8px;letter-spacing:-.02em}
+#auth p{color:var(--mute,#8a8a8a);margin:0 0 20px;font-weight:300}
+#auth input{display:block;width:100%;height:54px;margin-bottom:10px;border:1px solid var(--line,#2a2a2a);border-radius:14px;background:var(--card,#111);color:inherit;padding:0 16px;font-size:17px;font-family:inherit}
+#auth .btns{display:flex;gap:8px;margin-top:8px}
+#auth button{flex:1;height:52px;border-radius:14px;font:500 16px Lexend,system-ui,sans-serif;cursor:pointer;border:1px solid var(--line,#2a2a2a);background:none;color:inherit}
+#auth button.pri{background:var(--ink,#fff);color:var(--bg,#000);border-color:var(--ink,#fff)}
+#auth .link{display:block;background:none;border:0;height:auto;margin-top:14px;color:var(--mute,#8a8a8a);text-decoration:underline;font-size:14px;flex:none}
+#auth .err{min-height:20px;color:#e5484d;font-size:14px;margin:4px 0 0}
+</style>
+<script>
+(()=>{
+const cfg={"apiKey": "AIzaSyD8YiJGiAc6Yteyui1oDu25vbmWjz0hbZI", "authDomain": "rok-app-f8615.firebaseapp.com", "projectId": "rok-app-f8615", "storageBucket": "rok-app-f8615.firebasestorage.app", "messagingSenderId": "623527802573", "appId": "1:623527802573:web:dd40ca420267778331db84"};
+const B='https://www.gstatic.com/firebasejs/10.12.2/';
+const fb=Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]).then(([A,U,F])=>{
+  const app=A.initializeApp(cfg);
+  const auth=U.getAuth(app);
+  let fs;
+  try{fs=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})})}catch(e){fs=F.getFirestore(app)}
+  return {U,F,auth,fs};
+});
+let uidOK;const uidP=new Promise(r=>uidOK=r);
+const $=i=>document.getElementById(i);
+const MSG={'auth/invalid-email':'Niepoprawny adres e-mail.','auth/invalid-credential':'Zły e-mail lub hasło.','auth/wrong-password':'Zły e-mail lub hasło.','auth/user-not-found':'Nie ma takiego konta — kliknij „Załóż konto”.','auth/email-already-in-use':'To konto już istnieje — kliknij „Zaloguj”.','auth/weak-password':'Hasło musi mieć co najmniej 6 znaków.','auth/network-request-failed':'Brak internetu — spróbuj ponownie.','auth/too-many-requests':'Za dużo prób, odczekaj chwilę.','auth/missing-password':'Wpisz hasło.'};
+const err=e=>{$('authErr').textContent=MSG[e&&e.code]||('Coś poszło nie tak'+(e&&e.code?' ('+e.code+')':'')+'.')};
+function ui(){
+  if($('auth'))return;
+  const d=document.createElement('div');d.id='auth';d.hidden=true;
+  d.innerHTML='<form id="authForm" autocomplete="on"><h3>Twoje konto Rok</h3><p>Zaloguj się, żeby dane łączyły się między telefonem a laptopem. Na każdym urządzeniu wpisujesz ten sam e-mail i hasło.</p><input id="authEmail" type="email" autocomplete="username" placeholder="E-mail" required><input id="authPass" type="password" autocomplete="current-password" placeholder="Hasło (min. 6 znaków)" required minlength="6"><div class="err" id="authErr"></div><div class="btns"><button type="button" id="authNew">Załóż konto</button><button type="submit" class="pri">Zaloguj</button></div><button type="button" class="link" id="authReset">Nie pamiętam hasła</button></form>';
+  document.body.appendChild(d);
+  const go=async mode=>{
+    const em=$('authEmail').value.trim(),pw=$('authPass').value;$('authErr').textContent='';
+    if(!em){$('authErr').textContent='Wpisz e-mail.';return}
+    try{const {U,auth}=await fb;
+      if(mode==='new')await U.createUserWithEmailAndPassword(auth,em,pw);else await U.signInWithEmailAndPassword(auth,em,pw);
+    }catch(e){err(e)}
+  };
+  $('authForm').addEventListener('submit',e=>{e.preventDefault();go('in')});
+  $('authNew').onclick=()=>go('new');
+  $('authReset').onclick=async()=>{const em=$('authEmail').value.trim();if(!em){$('authErr').textContent='Wpisz najpierw e-mail powyżej.';return}
+    try{const {U,auth}=await fb;await U.sendPasswordResetEmail(auth,em);$('authErr').textContent='Wysłałem link do zmiany hasła na '+em+'.'}catch(e){err(e)}};
+}
+const show=v=>{ui();$('auth').hidden=!v};
+const ready=f=>document.readyState==='loading'?document.addEventListener('DOMContentLoaded',f):f();
+ready(()=>{ui();fb.then(({U,auth})=>U.onAuthStateChanged(auth,u=>{if(u){show(false);uidOK(u.uid)}else show(true)})).catch(()=>{show(true);$('authErr').textContent='Nie mogę połączyć się z serwerem. Sprawdź internet i otwórz apkę ponownie.'})});
+
+window.rokAuth={logout:async()=>{try{const {U,auth}=await fb;await U.signOut(auth)}catch(e){}try{localStorage.removeItem('rok-app-v2');localStorage.removeItem('rok-app-v1')}catch(e){}location.reload()}};
+window.rokPhotoOpts={max:1280,q:.72};
+const phCache={};
+window.rokPhotoURL=async id=>{
+  if(!id.startsWith('fs:'))return '';
+  if(phCache[id])return phCache[id];
+  const {F,fs}=await fb,uid=await uidP;
+  const s=await F.getDoc(F.doc(fs,'users',uid,'photos',id.slice(3)));
+  return phCache[id]=s.exists()?s.data().d:'';
+};
+const toURL=b=>new Promise((r,j)=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.onerror=j;fr.readAsDataURL(b)});
+const errMap=e=>({code:e&&e.code==='permission-denied'?'invalid_argument':'unavailable',message:e&&e.message||''});
+const db={collection(p){
+  const uid=p.split('/')[2];
+  return{
+    onSnapshot(next,error){
+      let un=null,dead=false;
+      fb.then(({F,fs})=>{if(dead)return;un=F.onSnapshot(F.collection(fs,'users',uid,'items'),{includeMetadataChanges:true},next,e=>error&&error(errMap(e)))}).catch(e=>error&&error(errMap(e)));
+      return()=>{dead=true;un&&un()};
+    },
+    doc(id){return{set:async data=>{const {F,fs}=await fb;F.setDoc(F.doc(fs,'users',uid,'items',id),JSON.parse(JSON.stringify(data))).catch(e=>console.warn('Rok sync',e))}}}
+  };
+}};
+const assets={upload:async blob=>{
+  const {F,fs}=await fb,uid=await uidP,url=await toURL(blob);
+  if(url.length>950000)throw new Error('To zdjęcie jest za duże.');
+  const pid=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  phCache['fs:'+pid]=url;
+  F.setDoc(F.doc(fs,'users',uid,'photos',pid),{d:url}).catch(e=>console.warn('Rok photo',e));
+  return {id:'fs:'+pid};
+}};
+const user={id:()=>uidP};
+window.claude={use:n=>Promise.resolve(n==='db'?db:n==='user'?user:n==='assets'?assets:null)};
+})();
+</script>
+
 <meta name="claude:search" content="Rok to prosta aplikacja do celów na bieżący rok z powitaniem po imieniu. Na środku ekranu startowego duża godzina z małą datą, dookoła wyspy z celami rocznymi, kwartalnymi, dziennymi i dniami do końca roku. Są też kalendarz do planowania zadań, dziennik z pytaniami, dyktowaniem głosem i zdjęciami, nawyki na wybrane dni oraz pasek pięciu zakładek do ustawienia, które przesuwa się palcem. Czarno-biały wygląd z trybem nocnym i dziennym, czcionka Lexend, spadające kropki w tle.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;700;800&display=swap" rel="stylesheet">
@@ -225,6 +310,9 @@ h4{font-size:13px;font-weight:500;color:var(--mute);margin:22px 0 8px}
   <div class="seg"><button data-mode="night" id="mNight">Nocny</button><button data-mode="day" id="mDay">Dzienny</button></div>
   <h4>Zapis danych</h4>
   <div class="sync" id="sync"><b></b><span id="syncTxt">Sprawdzam…</span></div>
+  <div class="seg" style="margin-top:10px"><button id="expBtn">Kopiuj kopię danych</button><button id="impBtn">Wczytaj kopię</button></div>
+  <div id="impBox" hidden style="margin-top:10px"><textarea id="impTxt" placeholder="Wklej tutaj skopiowaną kopię danych" style="width:100%;min-height:110px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:12px;font-size:14px"></textarea><div class="row" style="margin-top:8px"><button id="impCancel">Anuluj</button><button class="pri" id="impGo">Wczytaj (zastąpi obecne dane)</button></div></div>
+  <button class="add ghost" id="logoutBtn" hidden style="margin-top:14px">Wyloguj się</button>
 </div></section>
 <div id="stash" hidden></div>
 
@@ -395,7 +483,7 @@ async function flush(){
 }
 function setSync(){
   const el=$('sync');if(!el)return;
-  const t={cloud:'Zapisane na Twoim koncie Claude — zostaną po zamknięciu apki i na innym urządzeniu.',wait:'Łączę z kontem…',slow:'Brak połączenia — zapisuję na tym urządzeniu, zsynchronizuję później.',local:'Zapis tylko w tej przeglądarce (brak połączenia z kontem).'}[cloud];
+  const t={cloud:'Zapisane w chmurze na Twoim koncie — zostaną po zamknięciu apki i są na wszystkich Twoich urządzeniach.',wait:'Łączę z kontem…',slow:'Brak połączenia — zapisuję na tym urządzeniu, zsynchronizuję później.',local:'Zapis tylko w tej przeglądarce (brak połączenia z kontem).'}[cloud];
   el.classList.toggle('ok',cloud==='cloud');$('syncTxt').textContent=t;
 }
 
@@ -490,9 +578,10 @@ function renderJournal(){
   const j=J();
   for(const id of['jDesc','jGood','jBad']){const el=$(id);if(document.activeElement!==el)el.value=j[el.dataset.j]||''}
   const ph=j.ph||[];
-  $('jPh').innerHTML=ph.map(id=>`<div class="ph"><img src="/_blob/${encodeURIComponent(id)}" alt="Zdjęcie z dnia" loading="lazy"><button class="x" data-rmph="${esc(id)}" aria-label="Usuń zdjęcie">×</button></div>`).join('');
+  $('jPh').innerHTML=ph.map(id=>`<div class="ph"><img data-pid="${esc(id)}" alt="Zdjęcie z dnia"><button class="x" data-rmph="${esc(id)}" aria-label="Usuń zdjęcie">×</button></div>`).join('');
+  document.querySelectorAll('#jPh img[data-pid]').forEach(im=>photoURL(im.dataset.pid).then(u=>{if(u)im.src=u}).catch(()=>{}));
   $('jPhBtn').hidden=!assets;
-  $('jPhNote').textContent=assets?'':(cloud==='wait'?'Łączę z kontem…':'Zdjęcia działają, gdy apka jest połączona z Twoim kontem Claude.');
+  $('jPhNote').textContent=assets?'':(cloud==='wait'?'Łączę z kontem…':'Zdjęcia działają, gdy apka jest połączona z Twoim kontem.');
 }
 function saveJ(){
   const d=D(jSel);d.j=d.j||{};
@@ -504,12 +593,14 @@ let jt;
 document.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.j){$('jSaved').textContent='…';clearTimeout(jt);jt=setTimeout(saveJ,700)}});
 
 /* zdjęcia */
+const photoURL=id=>window.rokPhotoURL?window.rokPhotoURL(id):Promise.resolve('/_blob/'+encodeURIComponent(id));
 async function shrink(file){
+  const po=window.rokPhotoOpts||{max:1600,q:.82};
   try{
-    const bmp=await createImageBitmap(file),s=Math.min(1,1600/Math.max(bmp.width,bmp.height));
+    const bmp=await createImageBitmap(file),s=Math.min(1,po.max/Math.max(bmp.width,bmp.height));
     const c=document.createElement('canvas');c.width=Math.round(bmp.width*s);c.height=Math.round(bmp.height*s);
     c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
-    return await new Promise(r=>c.toBlob(b=>r(b||file),'image/jpeg',.82));
+    return await new Promise(r=>c.toBlob(b=>r(b||file),'image/jpeg',po.q));
   }catch(e){return file}
 }
 $('jPhIn').addEventListener('change',async e=>{
@@ -699,6 +790,22 @@ addEventListener('keydown',e=>{
   if(e.key==='ArrowRight'&&idx<4)scrollToIdx(idx+1);
   if(e.key==='ArrowLeft'&&idx>0)scrollToIdx(idx-1);
 });
+
+/* ---------- kopia danych ---------- */
+$('expBtn').onclick=()=>{
+  const txt=JSON.stringify(S);
+  (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('Skopiowano. Wklej to w „Wczytaj kopię” na drugim urządzeniu.'),()=>{$('impBox').hidden=false;$('impTxt').value=txt;$('impTxt').select();toast('Zaznaczyłem tekst — skopiuj go ręcznie.')});
+};
+$('impBtn').onclick=()=>{$('impBox').hidden=false;$('impTxt').value='';$('impTxt').focus()};
+$('impCancel').onclick=()=>{$('impBox').hidden=true};
+$('impGo').onclick=()=>{
+  let o;try{o=JSON.parse($('impTxt').value)}catch(e){toast('To nie wygląda na kopię danych Rok.');return}
+  if(!o||typeof o!=='object'||!Array.isArray(o.y)||!o.days){toast('To nie wygląda na kopię danych Rok.');return}
+  S={...blank(),...o};if(!Array.isArray(S.nav)||S.nav.length!==3)S.nav=[...DEFNAV];
+  dirty.add('state');for(const k in S.days)dirty.add(k);
+  mark('state');$('impBox').hidden=true;applyMode();build();render();toast('Wczytano dane.');
+};
+if(window.rokAuth){$('logoutBtn').hidden=false;$('logoutBtn').onclick=()=>window.rokAuth.logout()}
 
 /* ---------- powitanie ---------- */
 function ready(){
